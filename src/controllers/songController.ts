@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import * as songService from "../services/songService";
 
-export const getAll = async (req: Request, res: Response, next: NextFunction) => {
+export const getAll = async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const songs = await songService.getAll();
     res.json(songs);
@@ -47,7 +47,11 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await songService.remove(req.params.id as string);
+    const result = await songService.remove(req.params.id as string);
+    if (!result) {
+      res.status(404).json({ error: "Song not found" });
+      return;
+    }
     res.status(204).send();
   } catch (error) {
     next(error);
