@@ -1,10 +1,16 @@
 import { Request, Response, NextFunction } from "express";
 import * as albumService from "../services/albumService";
+import { parsePagination, buildPaginatedResponse } from "../utils/pagination";
 
-export const getAll = async (_req: Request, res: Response, next: NextFunction) => {
+const SORT_FIELDS = ["title", "releaseDate", "createdAt"];
+
+export const getAll = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const albums = await albumService.getAll();
-    res.json(albums);
+    const { skip, take, orderBy, page, limit } = parsePagination(req.query, SORT_FIELDS);
+    const artistId = req.query.artistId as string | undefined;
+
+    const { data, total } = await albumService.getAll({ skip, take, orderBy, artistId });
+    res.json(buildPaginatedResponse(data, total, page, limit));
   } catch (error) {
     next(error);
   }

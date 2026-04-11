@@ -1,10 +1,14 @@
 import { Request, Response, NextFunction } from "express";
 import * as genreService from "../services/genreService";
+import { parsePagination, buildPaginatedResponse } from "../utils/pagination";
 
-export const getAll = async (_req: Request, res: Response, next: NextFunction) => {
+const SORT_FIELDS = ["name"];
+
+export const getAll = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const genres = await genreService.getAll();
-    res.json(genres);
+    const { skip, take, orderBy, page, limit } = parsePagination(req.query, SORT_FIELDS);
+    const { data, total } = await genreService.getAll({ skip, take, orderBy });
+    res.json(buildPaginatedResponse(data, total, page, limit));
   } catch (error) {
     next(error);
   }

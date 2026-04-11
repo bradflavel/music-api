@@ -15,11 +15,32 @@ interface UpdateAlbumInput {
   coverImageUrl?: string;
 }
 
-export const getAll = async () => {
-  return prisma.album.findMany({
-    include: { artist: true, songs: true },
-    orderBy: { title: "asc" },
-  });
+interface GetAllAlbumsParams {
+  skip: number;
+  take: number;
+  orderBy: Record<string, "asc" | "desc">;
+  artistId?: string;
+}
+
+export const getAll = async (params: GetAllAlbumsParams) => {
+  const where: any = {};
+
+  if (params.artistId) {
+    where.artistId = params.artistId;
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.album.findMany({
+      where,
+      include: { artist: true, songs: true },
+      orderBy: params.orderBy,
+      skip: params.skip,
+      take: params.take,
+    }),
+    prisma.album.count({ where }),
+  ]);
+
+  return { data, total };
 };
 
 export const getById = async (id: string) => {

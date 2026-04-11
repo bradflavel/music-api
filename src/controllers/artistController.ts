@@ -1,12 +1,19 @@
 import { Request, Response, NextFunction } from "express";
 import * as artistService from "../services/artistService";
+import { parsePagination, buildPaginatedResponse } from "../utils/pagination";
 
 // controllers are the boundary between HTTP and business logic
 
-export const getAll = async (_req: Request, res: Response, next: NextFunction) => {
+const SORT_FIELDS = ["name", "country", "createdAt"];
+
+export const getAll = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const artists = await artistService.getAll();
-    res.json(artists);
+    const { skip, take, orderBy, page, limit } = parsePagination(req.query, SORT_FIELDS);
+    const genre = req.query.genre as string | undefined;
+    const country = req.query.country as string | undefined;
+
+    const { data, total } = await artistService.getAll({ skip, take, orderBy, genre, country });
+    res.json(buildPaginatedResponse(data, total, page, limit));
   } catch (error) {
     next(error);
   }

@@ -2,10 +2,23 @@
 
 import { prisma } from "../config/db";
 
-export const getAll = async () => {
-  return prisma.genre.findMany({
-    orderBy: { name: "asc" },
-  });
+interface GetAllGenresParams {
+  skip: number;
+  take: number;
+  orderBy: Record<string, "asc" | "desc">;
+}
+
+export const getAll = async (params: GetAllGenresParams) => {
+  const [data, total] = await Promise.all([
+    prisma.genre.findMany({
+      skip: params.skip,
+      take: params.take,
+      orderBy: params.orderBy,
+    }),
+    prisma.genre.count(),
+  ]);
+
+  return { data, total };
 };
 
 export const getById = async (id: string) => {

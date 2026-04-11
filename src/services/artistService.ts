@@ -18,11 +18,36 @@ interface UpdateArtistInput {
   genreIds?: string[];
 }
 
-export const getAll = async () => {
-  return prisma.artist.findMany({
-    include: { genres: true },
-    orderBy: { name: "asc" },
-  });
+interface GetAllArtistsParams {
+  skip: number;
+  take: number;
+  orderBy: Record<string, "asc" | "desc">;
+  genre?: string;
+  country?: string;
+}
+
+export const getAll = async (params: GetAllArtistsParams) => {
+  const where: any = {};
+
+  if (params.genre) {
+    where.genres = { some: { id: params.genre } };
+  }
+  if (params.country) {
+    where.country = { contains: params.country, mode: "insensitive" };
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.artist.findMany({
+      where,
+      include: { genres: true },
+      orderBy: params.orderBy,
+      skip: params.skip,
+      take: params.take,
+    }),
+    prisma.artist.count({ where }),
+  ]);
+
+  return { data, total };
 };
 
 export const getById = async (id: string) => {

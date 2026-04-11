@@ -19,11 +19,40 @@ interface UpdateSongInput {
   genreIds?: string[];
 }
 
-export const getAll = async () => {
-  return prisma.song.findMany({
-    include: { artist: true, album: true, genres: true },
-    orderBy: { title: "asc" },
-  });
+interface GetAllSongsParams {
+  skip: number;
+  take: number;
+  orderBy: Record<string, "asc" | "desc">;
+  artistId?: string;
+  albumId?: string;
+  genre?: string;
+}
+
+export const getAll = async (params: GetAllSongsParams) => {
+  const where: any = {};
+
+  if (params.artistId) {
+    where.artistId = params.artistId;
+  }
+  if (params.albumId) {
+    where.albumId = params.albumId;
+  }
+  if (params.genre) {
+    where.genres = { some: { id: params.genre } };
+  }
+
+  const [data, total] = await Promise.all([
+    prisma.song.findMany({
+      where,
+      include: { artist: true, album: true, genres: true },
+      orderBy: params.orderBy,
+      skip: params.skip,
+      take: params.take,
+    }),
+    prisma.song.count({ where }),
+  ]);
+
+  return { data, total };
 };
 
 export const getById = async (id: string) => {

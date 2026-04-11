@@ -1,10 +1,18 @@
 import { Request, Response, NextFunction } from "express";
 import * as songService from "../services/songService";
+import { parsePagination, buildPaginatedResponse } from "../utils/pagination";
 
-export const getAll = async (_req: Request, res: Response, next: NextFunction) => {
+const SORT_FIELDS = ["title", "duration", "trackNumber", "createdAt"];
+
+export const getAll = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const songs = await songService.getAll();
-    res.json(songs);
+    const { skip, take, orderBy, page, limit } = parsePagination(req.query, SORT_FIELDS);
+    const artistId = req.query.artistId as string | undefined;
+    const albumId = req.query.albumId as string | undefined;
+    const genre = req.query.genre as string | undefined;
+
+    const { data, total } = await songService.getAll({ skip, take, orderBy, artistId, albumId, genre });
+    res.json(buildPaginatedResponse(data, total, page, limit));
   } catch (error) {
     next(error);
   }
