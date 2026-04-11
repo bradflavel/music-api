@@ -63,3 +63,11 @@ model Genre {
   artists Artist[]
   songs   Song[]
 }
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
