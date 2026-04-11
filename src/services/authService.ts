@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { prisma } from "../config/db";
 import { config } from "../config/env";
+import { AppError } from "../utils/AppError";
 
 function generateTokens(userId: string) {
   const accessToken = jwt.sign({ userId }, config.jwtSecret, {
@@ -18,9 +19,7 @@ function generateTokens(userId: string) {
 export const register = async (email: string, password: string) => {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    const error = new Error("Email already in use");
-    (error as any).statusCode = 409;
-    throw error;
+    throw new AppError("Email already in use", 409);
   }
 
   // 12 rounds is plenty for now
@@ -43,16 +42,12 @@ export const login = async (email: string, password: string) => {
 
   // generic message so we don't leak whether the email exists
   if (!user) {
-    const error = new Error("Invalid credentials");
-    (error as any).statusCode = 401;
-    throw error;
+    throw new AppError("Invalid credentials", 401);
   }
 
   const passwordMatch = await bcrypt.compare(password, user.password);
   if (!passwordMatch) {
-    const error = new Error("Invalid credentials");
-    (error as any).statusCode = 401;
-    throw error;
+    throw new AppError("Invalid credentials", 401);
   }
 
   const tokens = generateTokens(user.id);
@@ -75,9 +70,7 @@ export const refresh = async (refreshToken: string) => {
     });
 
     if (!user) {
-      const error = new Error("Invalid refresh token");
-      (error as any).statusCode = 401;
-      throw error;
+      throw new AppError("Invalid refresh token", 401);
     }
 
     const tokens = generateTokens(user.id);
@@ -89,9 +82,7 @@ export const refresh = async (refreshToken: string) => {
   } catch (error: any) {
     // jwt.verify throws if the token is expired or tampered with
     if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
-      const err = new Error("Invalid refresh token");
-      (err as any).statusCode = 401;
-      throw err;
+      throw new AppError("Invalid refresh token", 401);
     }
     throw error;
   }

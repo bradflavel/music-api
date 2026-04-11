@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { ZodError } from "zod";
+import { AppError } from "../utils/AppError";
 
 // catch-all so unhandled errors don't crash the server
 export const errorHandler = (
@@ -16,6 +17,12 @@ export const errorHandler = (
         message: issue.message,
       })),
     });
+    return;
+  }
+
+  // known errors we threw on purpose (401, 404, 409, etc.)
+  if (err instanceof AppError) {
+    res.status(err.statusCode).json({ error: err.message });
     return;
   }
 
