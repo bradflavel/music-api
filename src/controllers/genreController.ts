@@ -1,10 +1,14 @@
 import { Request, Response, NextFunction } from "express";
 import * as genreService from "../services/genreService";
+import { parsePagination, buildPaginatedResponse } from "../utils/pagination";
+
+const SORT_FIELDS = ["name"];
 
 export const getAll = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const genres = await genreService.getAll();
-    res.json(genres);
+    const { skip, take, orderBy, page, limit } = parsePagination(req.query, SORT_FIELDS);
+    const { data, total } = await genreService.getAll({ skip, take, orderBy });
+    res.json(buildPaginatedResponse(data, total, page, limit));
   } catch (error) {
     next(error);
   }
@@ -47,7 +51,11 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await genreService.remove(req.params.id as string);
+    const result = await genreService.remove(req.params.id as string);
+    if (!result) {
+      res.status(404).json({ error: "Genre not found" });
+      return;
+    }
     res.status(204).send();
   } catch (error) {
     next(error);

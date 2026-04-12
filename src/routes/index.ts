@@ -4,9 +4,11 @@ import artistRoutes from "./artistRoutes";
 import albumRoutes from "./albumRoutes";
 import songRoutes from "./songRoutes";
 import genreRoutes from "./genreRoutes";
+import authRoutes from "./authRoutes";
 
 const router = Router();
 
+router.use("/auth", authRoutes);
 router.use("/health", healthRoutes);
 router.use("/artists", artistRoutes);
 router.use("/albums", albumRoutes);

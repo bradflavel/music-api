@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +5,69 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+model Artist {
+  id        String   @id @default(uuid())
+  name      String
+  bio       String?
+  country   String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  albums Album[]
+  songs  Song[]
+  genres Genre[]
+}
+
+model Album {
+  id            String   @id @default(uuid())
+  title         String
+  releaseDate   DateTime?
+  coverImageUrl String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // every album belongs to one artist — cascade so deleting an artist cleans up their albums
+  artist   Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  artistId String
+
+  songs Song[]
+}
+
+model Song {
+  id          String   @id @default(uuid())
+  title       String
+  duration    Int      // length in seconds
+  trackNumber Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // a song always has an artist — cascade here too
+  artist   Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  artistId String
+
+  // album is optional — singles don't belong to one
+  album   Album?  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  albumId String?
+
+  genres Genre[]
+}
+
+model Genre {
+  id   String @id @default(uuid())
+  name String @unique
+
+  // many-to-many — Prisma handles the join tables
+  artists Artist[]
+  songs   Song[]
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

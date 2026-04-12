@@ -1,10 +1,18 @@
 import { Request, Response, NextFunction } from "express";
 import * as songService from "../services/songService";
+import { parsePagination, buildPaginatedResponse } from "../utils/pagination";
+
+const SORT_FIELDS = ["title", "duration", "trackNumber", "createdAt"];
 
 export const getAll = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const songs = await songService.getAll();
-    res.json(songs);
+    const { skip, take, orderBy, page, limit } = parsePagination(req.query, SORT_FIELDS);
+    const artistId = req.query.artistId as string | undefined;
+    const albumId = req.query.albumId as string | undefined;
+    const genre = req.query.genre as string | undefined;
+
+    const { data, total } = await songService.getAll({ skip, take, orderBy, artistId, albumId, genre });
+    res.json(buildPaginatedResponse(data, total, page, limit));
   } catch (error) {
     next(error);
   }
@@ -47,7 +55,11 @@ export const update = async (req: Request, res: Response, next: NextFunction) =>
 
 export const remove = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await songService.remove(req.params.id as string);
+    const result = await songService.remove(req.params.id as string);
+    if (!result) {
+      res.status(404).json({ error: "Song not found" });
+      return;
+    }
     res.status(204).send();
   } catch (error) {
     next(error);
