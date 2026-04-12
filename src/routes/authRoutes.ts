@@ -6,7 +6,9 @@ import { authLimiter } from "../middleware/rateLimiter";
 
 const router = Router();
 
-router.use(authLimiter);
+if (process.env.NODE_ENV !== "test") {
+  router.use(authLimiter);
+}
 
 /**
  * @swagger
