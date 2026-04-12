@@ -3,7 +3,7 @@ import { config } from "./config/env";
 
 // this is the only place we actually start the server
 async function start() {
-  const server = await app.listen(config.port);
+  await app.listen(config.port);
   console.log(`Server running on port ${config.port}`);
 }
 
